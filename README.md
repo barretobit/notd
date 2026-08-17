@@ -73,26 +73,26 @@ Same philosophy as [LibertyFinance](https://github.com/barretobit/LibertyFinance
 > A simple, layered design: **static frontend + plain file storage**. No database, no server, no external services required.
 
 ```
-+-------------------------------------------------------+
-|                       NOTD (WEB)                       |
-|                 local preview via server.js             |
-|                                                         |
-|  +---------------+   +---------------------------------+ |
-|  |  index.html   |   |  App Shell (sidebar + editor)   | |
-|  |  welcome screen|-->|  js/app.js - UI wiring + router| |
-|  +---------------+   +--------------+-----------------+ |
-|                                 | reads / writes via   |
-|                                 v                      |
-|  +-----------------------------------------------+    |
-|  |        js/storage.js - File System Access API   |   |
-|  |   Folder mode (Chrome/Edge/Opera)               |   |
-|  |     window.showDirectoryPicker -> real files     |   |
-|  |   IndexedDB handle persistence (auto-reconnect) |   |
-|  +-----------------------+------------------------+   |
-|                         |                             |
-|         YOUR DATA:  <id>.md - .notd.json - .trash/   |
-|                     (in a folder you choose)          |
-+-------------------------------------------------------+
++------------------------------------------------------------+
+|                       NOTD (WEB)                           |
+|                 local preview via server.js                |
+|                                                            |
+|  +----------------+   +---------------------------------+  |
+|  |  index.html    |   |  App Shell (sidebar + editor)   |  |
+|  | welcome screen |-->|  js/app.js - UI wiring + router |  |
+|  +----------------+   +---------+-----------------------+  |
+|                                 | reads / writes via       |
+|                                 v                          |
+|  +-------------------------------------------------+       |
+|  |      js/storage.js - File System Access API     |       |
+|  |          Folder mode (Chrome/Edge/Opera)        |       |
+|  |     window.showDirectoryPicker -> real files    |       |
+|  |   IndexedDB handle persistence (auto-reconnect) |       |
+|  +-----------------------+-------------------------+       |
+|                          |                                 |
+|         YOUR DATA:  <id>.md - .notd.json - .trash          |
+|                     (in a folder you choose)               |
++------------------------------------------------------------+
 ```
 
 ### Components
@@ -175,15 +175,15 @@ Your data always lives in **plain Markdown files**. How those files are read and
 
 Notd requires the **File System Access API** (`window.showDirectoryPicker`), which is only available in **Chromium-based browsers**:
 
-| Browser | Supported | Notes |
-| ------- | --------- | ----- |
-| Chrome  | Yes | Full support |
-| Edge    | Yes | Full support |
-| Arc     | Yes | Full support |
-| Brave   | Yes | Full support |
-| Opera   | Yes | Full support |
-| Firefox | No  | File System Access API not implemented |
-| Safari  | No  | File System Access API not implemented |
+| Browser | Supported | Notes                                  |
+| ------- | --------- | -------------------------------------- |
+| Chrome  | Yes       | Full support                           |
+| Edge    | Yes       | Full support                           |
+| Arc     | Yes       | Full support                           |
+| Brave   | Yes       | Full support                           |
+| Opera   | Yes       | Full support                           |
+| Firefox | No        | File System Access API not implemented |
+| Safari  | No        | File System Access API not implemented |
 
 ---
 
@@ -220,17 +220,17 @@ Your browser will remember the folder (via IndexedDB) across reloads. If it asks
 
 ## Tech Stack
 
-| Layer            | Technology                                                     |
-| ---------------- | -------------------------------------------------------------- |
-| Hosting          | Local preview (`server.js`, port 8420)                        |
-| Frontend         | HTML5 - CSS3 - Vanilla JavaScript (ES modules)                |
-| Storage          | File System Access API + IndexedDB (handle persistence)       |
-| Data format      | Plain Markdown files with YAML-like frontmatter               |
-| UI theme         | Dark-only with 34 accent color themes via CSS custom properties |
-| Editor           | contenteditable-based WYSIWYG with Markdown round-trip        |
-| Markdown         | Dependency-free Markdown -> HTML renderer                     |
-| Security         | Web Crypto API (salted SHA-256 for PIN hashing)               |
-| External deps    | Zero, no frameworks, no CDNs, no packages                      |
+| Layer         | Technology                                                      |
+| ------------- | --------------------------------------------------------------- |
+| Hosting       | Local preview (`server.js`, port 8420)                          |
+| Frontend      | HTML5 - CSS3 - Vanilla JavaScript (ES modules)                  |
+| Storage       | File System Access API + IndexedDB (handle persistence)         |
+| Data format   | Plain Markdown files with YAML-like frontmatter                 |
+| UI theme      | Dark-only with 34 accent color themes via CSS custom properties |
+| Editor        | contenteditable-based WYSIWYG with Markdown round-trip          |
+| Markdown      | Dependency-free Markdown -> HTML renderer                       |
+| Security      | Web Crypto API (salted SHA-256 for PIN hashing)                 |
+| External deps | Zero, no frameworks, no CDNs, no packages                       |
 
 ---
 
@@ -260,4 +260,4 @@ Always keep a separate copy of your data folder if it matters to you.
 
 ---
 
-Made with love by Joao Barreto (linkedin.com/in/barretobit). **Stay golden.**
+Made with love by Joao Barreto (linkedin.com/in/barretobit).
