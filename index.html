@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notd</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ---------- Welcome / folder picker ---------- -->
+<div id="welcome">
+  <div class="welcome-mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#0d0e12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
+  </div>
+  <h1>Notd</h1>
+  <p>A free, offline notes app. Pick a folder on your computer and your notes are saved there as plain Markdown files &mdash; nothing ever leaves your machine.</p>
+  <button id="pick-folder-btn" class="btn btn-primary">Choose a folder to get started</button>
+  <div id="reconnect-wrap" class="hidden" style="margin-top: 10px;">
+    <button id="reconnect-btn" class="btn btn-ghost">Reconnect to last folder</button>
+  </div>
+  <p id="unsupported-msg" class="welcome-note hidden">Your browser doesn't support the File System Access API needed to save notes to a local folder. Please use a Chromium-based browser like Chrome or Edge.</p>
+  <p class="welcome-note">Notd never uploads your notes anywhere &mdash; everything stays on disk, in the folder you choose.</p>
+</div>
+
+<!-- ---------- Main app ---------- -->
+<div id="app" class="hidden">
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div class="workspace-name">
+        <span class="dot"></span>
+        <span id="workspace-name-text">Notes</span>
+      </div>
+      <div style="display:flex; gap:2px;">
+        <button id="trash-btn" class="icon-btn" title="Trash">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        </button>
+        <button id="settings-btn" class="icon-btn" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button id="switch-folder-btn" class="icon-btn" title="Switch folder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-actions">
+      <button id="new-note-btn" class="btn btn-primary new-note-btn">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        New note
+      </button>
+    </div>
+
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="search-input" type="text" placeholder="Search notes...">
+    </div>
+
+    <div id="tag-filter-wrap" class="tag-filter-wrap"></div>
+
+    <div class="list-toolbar">
+      <div class="sort-dropdown">
+        <button id="sort-btn" class="sort-btn" type="button" title="Change sort order">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11M3 12h7M3 17h4"/><path d="m17 5 4 4-4 4"/><path d="M21 9H10"/></svg>
+          <span id="sort-label">Last updated</span>
+        </button>
+        <div id="sort-menu" class="sort-menu hidden">
+          <button class="sort-option" data-sort="updated">Last updated</button>
+          <button class="sort-option" data-sort="created">Date created</button>
+          <button class="sort-option" data-sort="title">Title A&ndash;Z</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="note-list"></div>
+
+    <div class="sidebar-footer">
+      <span id="note-count">0 notes</span>
+      <span id="save-status"></span>
+    </div>
+  </aside>
+
+  <main id="main">
+    <!-- Home content: a floating, connected map of your notes -->
+    <div id="gallery-view">
+      <svg id="gallery-svg"></svg>
+      <div id="gallery-cards"></div>
+      <div id="gallery-empty" class="hidden">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        <p>No notes yet. Create your first one and it'll show up here.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ---------- Note editor: opens as a side panel, can expand to full screen ---------- -->
+<div id="panel-backdrop"></div>
+<div id="editor-panel">
+  <div id="editor-toolbar">
+    <div class="toolbar-left"></div>
+    <div class="toolbar-right">
+      <span id="save-indicator" class="save-indicator"></span>
+      <button id="pin-toggle-btn" class="icon-btn" title="Pin note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+      </button>
+      <button id="secret-toggle-btn" class="icon-btn" title="Mark as secret">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </button>
+      <button id="delete-note-btn" class="icon-btn btn-danger" title="Delete note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      </button>
+      <button id="expand-panel-btn" class="icon-btn" title="Full screen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+      <button id="close-panel-btn" class="icon-btn" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="format-toolbar">
+    <button class="format-btn" data-action="bold" title="Bold"><strong>B</strong></button>
+    <div class="format-divider"></div>
+    <button class="format-btn" data-action="h1" title="Heading 1">H1</button>
+    <button class="format-btn" data-action="h2" title="Heading 2">H2</button>
+    <button class="format-btn" data-action="h3" title="Heading 3">H3</button>
+    <div class="format-divider"></div>
+    <button class="format-btn" data-action="ul" title="Bulleted list">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="4" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.4" fill="currentColor" stroke="none"/><path d="M9 6h11M9 12h11M9 18h11"/></svg>
+    </button>
+    <button class="format-btn" data-action="ol" title="Numbered list">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><text x="1.5" y="8" font-size="7" fill="currentColor" stroke="none" font-family="sans-serif">1</text><text x="1.5" y="14.5" font-size="7" fill="currentColor" stroke="none" font-family="sans-serif">2</text><text x="1.5" y="21" font-size="7" fill="currentColor" stroke="none" font-family="sans-serif">3</text></svg>
+    </button>
+    <button class="format-btn" data-action="checklist" title="Checklist">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m4.5 8 1 1 2-2"/><path d="M12 8h9"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M12 17h9"/></svg>
+    </button>
+  </div>
+
+  <div id="editor-body">
+    <div id="note-header">
+      <input id="note-title" type="text" placeholder="Untitled">
+      <div class="note-tags-row" id="note-tags-row">
+        <input id="tags-input" type="text" placeholder="+ add tag">
+      </div>
+    </div>
+
+    <div class="note-pane">
+      <div id="note-content" class="markdown-preview" contenteditable="true" data-placeholder="Start writing..."></div>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- Settings ---------- -->
+<div id="settings-backdrop" class="side-backdrop"></div>
+<div id="settings-panel" class="side-panel">
+  <div class="settings-header">
+    <h3>Settings</h3>
+    <button id="close-settings-btn" class="icon-btn" title="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+  <div class="settings-body">
+    <div class="settings-section">
+      <h4>Theme</h4>
+      <div id="theme-grid" class="theme-grid"></div>
+    </div>
+    <div class="settings-section">
+      <h4>Font size</h4>
+      <div id="fontsize-row" class="fontsize-row"></div>
+    </div>
+    <div class="settings-section">
+      <h4>Secret notes</h4>
+      <div id="pin-section"></div>
+      <p class="settings-note">Secret notes are hidden from the sidebar and gallery. A PIN gates opening them &mdash; it's stored only as a hash in this folder's config file, not a strong lock.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- Trash ---------- -->
+<div id="trash-backdrop" class="side-backdrop"></div>
+<div id="trash-panel" class="side-panel">
+  <div class="settings-header">
+    <h3>Trash</h3>
+    <div style="display:flex; gap:4px; align-items:center;">
+      <button id="empty-trash-btn" class="btn btn-ghost btn-danger" style="padding:5px 10px; font-size:12px;">Empty Trash</button>
+      <button id="close-trash-btn" class="icon-btn" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="settings-body">
+    <div id="trash-list"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
