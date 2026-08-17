@@ -1,0 +1,12 @@
+v0.1 - 17 Aug 2026
+- Initial release of the web version
+- Markdown editing with WYSIWYG contenteditable editor
+- Folder-backed storage via File System Access API
+- Tags and full-text search
+- Autosave to disk
+- Secret notes with PIN protection
+- Gallery view with force-directed layout and tag constellations
+- 34 accent color themes
+- 4 font size options
+- Soft-delete with trash and restore
+- Pin notes to top

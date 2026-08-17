@@ -940,6 +940,23 @@ function closeSettings() {
 els.closeSettingsBtn.addEventListener('click', closeSettings);
 els.settingsBackdrop.addEventListener('click', closeSettings);
 
+document.getElementById('back-to-welcome-btn').addEventListener('click', () => {
+  closeSettings();
+  closePanel();
+  state.dirHandle = null;
+  state.config = null;
+  state.notes = [];
+  state.activeNoteId = null;
+  state.searchQuery = '';
+  state.activeTag = null;
+  els.searchInput.value = '';
+  els.noteList.innerHTML = '';
+  els.tagFilterWrap.innerHTML = '';
+  els.noteCount.textContent = '0 notes';
+  els.app.classList.add('hidden');
+  els.welcome.classList.remove('hidden');
+});
+
 function renderSettings() {
   els.themeGrid.innerHTML = '';
   THEMES.forEach((theme) => {

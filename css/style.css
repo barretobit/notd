@@ -266,6 +266,10 @@ button {
   background: var(--accent-muted);
 }
 
+#welcome ::selection {
+  background: rgba(255, 255, 255, 0.18);
+}
+
 /* ---------- Scrollbars ---------- */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -291,12 +295,12 @@ button {
   width: 56px;
   height: 56px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--accent), #4a5fd9);
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 24px;
-  box-shadow: 0 12px 32px rgba(110, 139, 255, 0.25);
+  box-shadow: 0 12px 32px rgba(255, 255, 255, 0.12);
 }
 
 .welcome-mark svg { width: 28px; height: 28px; }
@@ -314,6 +318,30 @@ button {
   line-height: 1.6;
   margin: 0 0 28px;
   font-size: 14px;
+}
+
+#welcome .btn {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0d0e12;
+  font-weight: 600;
+}
+
+#welcome .btn:hover {
+  background: #e8e8ec;
+  border-color: #e8e8ec;
+}
+
+#welcome .btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+#welcome .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
 }
 
 .btn {
@@ -1027,6 +1055,183 @@ button {
   gap: 8px;
 }
 
+/* ---------- Modal dialog (tutorial / versions) ---------- */
+.modal-overlay[style*="display: flex"] {
+  display: flex;
+}
+
+.modal-dialog {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: 520px;
+  max-width: 92vw;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.modal-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.modal-dialog-body {
+  padding: 20px;
+  overflow-y: auto;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.modal-dialog-body p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+}
+
+.modal-dialog-body ul {
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+
+.modal-dialog-body li {
+  margin-bottom: 6px;
+  color: var(--text-muted);
+}
+
+.modal-dialog-body code {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.modal-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.modal-dialog-footer .btn-primary {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0d0e12;
+}
+
+.modal-dialog-footer .btn-primary:hover {
+  background: #e8e8ec;
+  border-color: #e8e8ec;
+}
+
+.modal-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  margin-bottom: 8px;
+  margin-top: 18px;
+}
+
+.modal-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.modal-step-num {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.modal-step span:last-child {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  padding-top: 2px;
+}
+
+/* ---------- Versions display ---------- */
+.versions-loading {
+  color: var(--text-faint);
+  text-align: center;
+  padding: 12px 0;
+}
+
+.versions-entry {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.versions-entry:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.versions-ver {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.versions-date {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-faint);
+  margin-left: 8px;
+}
+
+.versions-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.versions-list li {
+  margin-bottom: 5px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---------- Welcome tutorial buttons ---------- */
+.landing-tutorial {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 32px;
+  margin-bottom: 28px;
+}
+
+.btn-tutorial {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  padding: 8px 16px;
+}
+
 .pin-input {
   width: 100%;
   background: var(--bg);
@@ -1394,6 +1599,28 @@ button {
   color: var(--text-faint);
   line-height: 1.6;
   margin: 8px 0 0;
+}
+
+.settings-danger-zone {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 18px;
+  margin-top: 8px;
+}
+
+.settings-subtle-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 11.5px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.settings-subtle-link:hover {
+  color: var(--text-muted);
 }
 
 /* ---------- Trash ---------- */

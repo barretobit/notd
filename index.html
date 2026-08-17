@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Notd</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -14,14 +15,146 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="#0d0e12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
   </div>
   <h1>Notd</h1>
-  <p>A free, offline notes app. Pick a folder on your computer and your notes are saved there as plain Markdown files &mdash; nothing ever leaves your machine.</p>
+  <p>A free, offline notes app. Pick a folder on your computer and your notes are saved there as plain Markdown files, nothing ever leaves your machine.</p>
   <button id="pick-folder-btn" class="btn btn-primary">Choose a folder to get started</button>
   <div id="reconnect-wrap" class="hidden" style="margin-top: 10px;">
     <button id="reconnect-btn" class="btn btn-ghost">Reconnect to last folder</button>
   </div>
   <p id="unsupported-msg" class="welcome-note hidden">Your browser doesn't support the File System Access API needed to save notes to a local folder. Please use a Chromium-based browser like Chrome or Edge.</p>
-  <p class="welcome-note">Notd never uploads your notes anywhere &mdash; everything stays on disk, in the folder you choose.</p>
+  <div class="landing-tutorial">
+    <button class="btn btn-ghost btn-tutorial" onclick="openTutorial()">How It Works</button>
+    <button class="btn btn-ghost btn-tutorial" onclick="openVersions()">Versions</button>
+  </div>
+  <p class="welcome-note">Notd never uploads your notes anywhere, everything stays on disk, in the folder you choose.</p>
 </div>
+
+<!-- ---------- How It Works modal ---------- -->
+<div id="tutorial-overlay" class="modal-overlay" style="display: none">
+  <div class="modal-dialog">
+    <div class="modal-dialog-header">
+      <span>How It Works</span>
+      <button class="icon-btn" onclick="closeTutorial()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-dialog-body">
+      <p>Notd is a browser-based notes app that reads and writes Markdown files directly on your computer. There is no server, no cloud, and no account. Your notes are just files in a folder you choose.</p>
+      <div class="modal-section-title">Your Data Stays With You</div>
+      <p>Every note is a standalone <code>.md</code> file stored in a folder on your disk. You can open them in any text editor, back them up by copying the folder, or version-control them with Git.</p>
+      <div class="modal-section-title">What You Can Do</div>
+      <ul>
+        <li>Write notes in Markdown with a live WYSIWYG editor</li>
+        <li>Organize with tags and full-text search</li>
+        <li>Pin important notes to the top</li>
+        <li>Mark notes as secret with PIN protection</li>
+        <li>See your notes as floating cards in a gallery view</li>
+        <li>Choose from 34 accent color themes</li>
+      </ul>
+      <div class="modal-section-title">First Steps</div>
+      <div class="modal-step"><span class="modal-step-num">1</span><span>Pick a folder on your computer (or create a new one). Notd will remember it across reloads.</span></div>
+      <div class="modal-step"><span class="modal-step-num">2</span><span>Click <strong>New note</strong> and start typing. Your note is saved automatically.</span></div>
+      <div class="modal-step"><span class="modal-step-num">3</span><span>Add tags in the tag bar to organize your notes. Filter by tag in the sidebar.</span></div>
+      <div class="modal-step"><span class="modal-step-num">4</span><span>Open Settings to change the theme or font size. All preferences travel with your folder.</span></div>
+    </div>
+    <div class="modal-dialog-footer">
+      <button class="btn btn-primary" onclick="closeTutorial()">Got It</button>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- Versions modal ---------- -->
+<div id="versions-overlay" class="modal-overlay" style="display: none">
+  <div class="modal-dialog">
+    <div class="modal-dialog-header">
+      <span>Versions & Changes</span>
+      <button class="icon-btn" onclick="closeVersions()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-dialog-body" id="versions-body">
+      <div class="versions-loading">Loading...</div>
+    </div>
+    <div class="modal-dialog-footer">
+      <button class="btn btn-primary" onclick="closeVersions()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openTutorial() {
+  document.getElementById("tutorial-overlay").style.display = "flex";
+  document.body.style.overflow = "hidden";
+}
+function closeTutorial() {
+  document.getElementById("tutorial-overlay").style.display = "none";
+  document.body.style.overflow = "";
+}
+function openVersions() {
+  document.getElementById("versions-overlay").style.display = "flex";
+  document.body.style.overflow = "hidden";
+  loadVersions();
+}
+function closeVersions() {
+  document.getElementById("versions-overlay").style.display = "none";
+  document.body.style.overflow = "";
+}
+document.getElementById("tutorial-overlay").addEventListener("click", function(e) {
+  if (e.target === e.currentTarget) closeTutorial();
+});
+document.getElementById("versions-overlay").addEventListener("click", function(e) {
+  if (e.target === e.currentTarget) closeVersions();
+});
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape") { closeTutorial(); closeVersions(); }
+});
+function parseVersions(text) {
+  var entries = [];
+  var current = null;
+  text.split(/\r?\n/).forEach(function(line) {
+    var trimmed = line.trim();
+    if (!trimmed) return;
+    var m = trimmed.match(/^v(\d+(?:\.\d+)*)(?:\s*[—-]+\s*(.*))?$/i);
+    if (m) {
+      current = { version: "v" + m[1], date: (m[2] || "").trim(), changes: [] };
+      entries.push(current);
+      return;
+    }
+    if (current && trimmed.startsWith("-")) {
+      current.changes.push(trimmed.replace(/^-\s*/, ""));
+    }
+  });
+  return entries;
+}
+function escapeHtml(text) {
+  var d = document.createElement("div");
+  d.textContent = text;
+  return d.innerHTML;
+}
+async function loadVersions() {
+  var body = document.getElementById("versions-body");
+  try {
+    var res = await fetch("version.txt");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    var entries = parseVersions(await res.text());
+    if (entries.length === 0) {
+      body.innerHTML = '<div class="versions-loading">No version info found.</div>';
+      return;
+    }
+    body.innerHTML = entries.map(function(e) {
+      return '<div class="versions-entry">' +
+        '<div class="versions-ver">' + escapeHtml(e.version) +
+        (e.date ? ' <span class="versions-date">' + escapeHtml(e.date) + '</span>' : '') +
+        '</div>' +
+        (e.changes.length
+          ? '<ul class="versions-list">' + e.changes.map(function(c) { return '<li>' + escapeHtml(c) + '</li>'; }).join("") + '</ul>'
+          : '<div class="versions-loading">No changes listed.</div>') +
+        '</div>';
+    }).join("");
+  } catch (err) {
+    body.innerHTML = '<div class="versions-loading">Could not load version.txt</div>';
+  }
+}
+</script>
 
 <!-- ---------- Main app ---------- -->
 <div id="app" class="hidden">
@@ -171,7 +304,10 @@
     <div class="settings-section">
       <h4>Secret notes</h4>
       <div id="pin-section"></div>
-      <p class="settings-note">Secret notes are hidden from the sidebar and gallery. A PIN gates opening them &mdash; it's stored only as a hash in this folder's config file, not a strong lock.</p>
+      <p class="settings-note">Secret notes are hidden from the sidebar and gallery. A PIN gates opening them, stored only as a hash in this folder's config file, not a strong lock.</p>
+    </div>
+    <div class="settings-section settings-danger-zone">
+      <button id="back-to-welcome-btn" class="settings-subtle-link">Back to welcome screen</button>
     </div>
   </div>
 </div>
