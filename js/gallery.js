@@ -26,9 +26,20 @@ const COLLISION_PASSES = 40;
 const LINE_MIN_DIST = 115;
 const LINE_AVOID_STRENGTH = 0.4;
 const LINE_AVOID_PASSES = 25;
-// Push strength applied to both lines' endpoints wherever two unrelated
-// connector lines cross, nudging the layout toward fewer crossings.
-const CROSS_AVOID_STRENGTH = 6;
+// Soft-phase pull, applied to the cheapest endpoint of a crossing pair,
+// dragging it toward the other side of the line it conflicts with — the
+// directed version of "uncross this", used while physics is settling.
+const CROSS_AVOID_STRENGTH = 0.18;
+// Hard version, after settling: whenever two unrelated connector lines
+// still cross, the cheapest endpoint walks to the other side of the line
+// it conflicts with. CLEARANCE keeps the fix clear of the float
+// animation, which wiggles lines by up to ~±9px around their rest spots.
+// Steps are deliberately damped and repeated over many passes — one big
+// jump uncrosses a pair but shoves the card onto other lines/into other
+// cards faster than the interleaved fixups can react.
+const CROSSING_CLEARANCE = 34;
+const CROSSING_PASSES = 80;
+const CROSSING_STEP = 0.4;
 
 // Notes with no tag in common with anything else just join the general
 // mass at the main anchor. A group of 2+ notes connected by shared tags
@@ -100,18 +111,20 @@ export function renderGallery(notes) {
 }
 
 // Hard constraints, enforced after the soft physics settle: no two cards
-// overlap, no card sits on a line it isn't part of, and none of that
-// spills into the reserved secret-note corner. Each fixup can reintroduce
-// a violation another one just fixed, so run a few alternating rounds
-// rather than trusting a single pass.
+// overlap, no card sits on a line it isn't part of, no two unrelated
+// lines cross, and none of that spills into the reserved secret-note
+// corner. Each fixup can reintroduce a violation another one just fixed,
+// so run a few alternating rounds rather than trusting a single pass.
 function finalizeLayout() {
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 4; round++) {
     resolveCollisions();
     resolveLineOverlaps();
+    resolveCrossings();
   }
   avoidSecretZone();
   resolveCollisions();
   resolveLineOverlaps();
+  resolveCrossings();
 }
 
 // Deterministic string -> angle, so a given group of connected notes lands
@@ -302,6 +315,66 @@ function segmentIntersection(ax, ay, bx, by, cx, cy, dx, dy) {
   return { x: ax + t * d1x, y: ay + t * d1y };
 }
 
+// Two segments can only cross when their endpoints straddle each other's
+// lines — so the cheapest way to uncross a pair is to take whichever of
+// the four endpoints is already nearest its conflicting line and move it
+// to the other side, next to its partner. Returns { node, dx, dy } for
+// that minimal move.
+function cheapestUncrossMove(A, B, C, D, clearance) {
+  let best = null;
+  const consider = (P, Q, L1, L2) => {
+    const ex = L2.x - L1.x;
+    const ey = L2.y - L1.y;
+    const len = Math.sqrt(ex * ex + ey * ey) || 1;
+    const nx = -ey / len;
+    const ny = ex / len;
+    const sdP = (P.x - L1.x) * nx + (P.y - L1.y) * ny;
+    const sdQ = (Q.x - L1.x) * nx + (Q.y - L1.y) * ny;
+    const delta = (sdQ >= 0 ? 1 : -1) * clearance - sdP;
+    const cost = Math.abs(delta);
+    if (!best || cost < best.cost) best = { node: P, dx: nx * delta, dy: ny * delta, cost };
+  };
+  consider(A, B, C, D);
+  consider(B, A, C, D);
+  consider(C, D, A, B);
+  consider(D, C, A, B);
+  return best;
+}
+
+// Hard version of crossing removal: wherever two unrelated connector
+// lines still cross, relocate the cheapest endpoint to the other side of
+// the line it conflicts with, repeating until none remain (or the pass
+// budget runs out — fixing one crossing can open another).
+function resolveCrossings() {
+  if (state.edges.length < 2) return;
+  const w = state.cardsWrap.clientWidth || 900;
+  const h = state.cardsWrap.clientHeight || 600;
+
+  for (let pass = 0; pass < CROSSING_PASSES; pass++) {
+    let fixed = 0;
+    for (let i = 0; i < state.edges.length; i++) {
+      const e1 = state.edges[i];
+      for (let j = i + 1; j < state.edges.length; j++) {
+        const e2 = state.edges[j];
+        if (e1.a === e2.a || e1.a === e2.b || e1.b === e2.a || e1.b === e2.b) continue;
+        const A = state.nodes[e1.a];
+        const B = state.nodes[e1.b];
+        const C = state.nodes[e2.a];
+        const D = state.nodes[e2.b];
+        if (!segmentIntersection(A.x, A.y, B.x, B.y, C.x, C.y, D.x, D.y)) continue;
+        const move = cheapestUncrossMove(A, B, C, D, CROSSING_CLEARANCE);
+        if (!move || move.cost === 0) continue;
+        move.node.x += move.dx * CROSSING_STEP;
+        move.node.y += move.dy * CROSSING_STEP;
+        move.node.x = Math.max(MARGIN, Math.min(w - MARGIN, move.node.x));
+        move.node.y = Math.max(MARGIN, Math.min(h - MARGIN, move.node.y));
+        fixed++;
+      }
+    }
+    if (!fixed) break;
+  }
+}
+
 function settleLayout() {
   const w = state.cardsWrap.clientWidth || 900;
   const h = state.cardsWrap.clientHeight || 600;
@@ -365,11 +438,11 @@ function settleLayout() {
       }
     }
 
-    // Where two unrelated lines cross, push all four of their endpoints
-    // outward from the crossing point — over enough iterations this tends
-    // to untangle the layout into a less-crossed configuration. It's a
-    // heuristic, not a guarantee: some tag graphs genuinely can't be drawn
-    // with zero crossings no matter how the cards are arranged.
+    // Where two unrelated lines cross, drag the cheapest endpoint across
+    // the line it conflicts with — a directed pull toward actually
+    // uncrossing that pair instead of just spreading everyone apart.
+    // Still a heuristic: some tag graphs genuinely can't be drawn with
+    // zero crossings no matter how the cards are arranged.
     for (let i = 0; i < state.edges.length; i++) {
       const e1 = state.edges[i];
       for (let j = i + 1; j < state.edges.length; j++) {
@@ -381,13 +454,10 @@ function settleLayout() {
         const D = state.nodes[e2.b];
         const hit = segmentIntersection(A.x, A.y, B.x, B.y, C.x, C.y, D.x, D.y);
         if (!hit) continue;
-        for (const node of [A, B, C, D]) {
-          const dx = node.x - hit.x;
-          const dy = node.y - hit.y;
-          const dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
-          node.fx += (dx / dist) * CROSS_AVOID_STRENGTH;
-          node.fy += (dy / dist) * CROSS_AVOID_STRENGTH;
-        }
+        const move = cheapestUncrossMove(A, B, C, D, CROSSING_CLEARANCE);
+        if (!move) continue;
+        move.node.fx += move.dx * CROSS_AVOID_STRENGTH;
+        move.node.fy += move.dy * CROSS_AVOID_STRENGTH;
       }
     }
 
