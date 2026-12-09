@@ -26,29 +26,33 @@ Same philosophy as [LibertyFinance](https://github.com/barretobit/LibertyFinance
 
 - **contenteditable-based editor** that looks like rich text but writes pure Markdown
 - **Auto-transforms**: typing `# `, `- `, `1. `, `[] `, `> ` at the start of a line instantly formats the block
+- **Inline auto-transforms**: closing `**bold**`, `*italic*` or `` `code` `` formats the text as you type
 - **Inline formatting toolbar**: Bold, H1/H2/H3, unordered list, ordered list, checklist
 - **Checklists** that toggle directly in the editor with a single click
+- **Enter** after a heading continues with body text; Enter on an empty checklist item or quote line leaves the list or quote
 - Clean Markdown round-trip: the editor DOM is always re-serialized back to plain Markdown on save
 
 ### Tags & Search
 
 - **Flat note list** with no nested folders, find everything through **tags** and **full-text search**
-- Add or remove tags with keyboard shortcuts (Enter to add, Backspace to remove)
+- Add or remove tags with keyboard shortcuts (Enter to add, Backspace to remove); `a, b` adds two tags at once
 - **Tag filter chips** in the sidebar for quick filtering
 - **Search** across all note content and titles in real time
 
 ### Autosave
 
 - Writes to disk **~600 ms** after you stop typing
-- Also saves on `beforeunload` so nothing is lost when you close the tab
+- Also saves when the tab is hidden or closed, so nothing is lost
+- Opening and closing a note without editing it does not rewrite the file or change its date
 - No save button, no "unsaved changes" warnings
 
 ### Secret Notes
 
-- Mark any note as **secret** to hide it from the sidebar
+- Mark any note as **secret**: it shows only its title (with a lock), and stays out of search and tag filters
 - Access secret notes through a **4-digit PIN**
 - PIN is stored as a **salted SHA-256 hash** (Web Crypto API), never in plain text
 - Secret notes are rendered as a **static stack** in the gallery view, isolated from the main cluster
+- This is a **privacy screen, not encryption**: the note files themselves stay plain Markdown
 
 ### Gallery View
 
@@ -77,35 +81,58 @@ Same philosophy as [LibertyFinance](https://github.com/barretobit/LibertyFinance
 |                       NOTD (WEB)                           |
 |                 local preview via server.js                |
 |                                                            |
-|  +----------------+   +---------------------------------+  |
-|  |  index.html    |   |  App Shell (sidebar + editor)   |  |
-|  | welcome screen |-->|  js/app.js - UI wiring + router |  |
-|  +----------------+   +---------+-----------------------+  |
-|                                 | reads / writes via       |
-|                                 v                          |
-|  +-------------------------------------------------+       |
-|  |      js/storage.js - File System Access API     |       |
-|  |          Folder mode (Chrome/Edge/Opera)        |       |
-|  |     window.showDirectoryPicker -> real files    |       |
-|  |   IndexedDB handle persistence (auto-reconnect) |       |
-|  +-----------------------+-------------------------+       |
-|                          |                                 |
+|  +------------------------------------------------------+  |
+|  |  index.html + js/app.js (composition root)           |  |
+|  |  js/ui/*      sidebar, panels, modals, toasts        |  |
+|  |  js/editor/*  editor panel + live Markdown editor    |  |
+|  |  js/gallery/* layout engine + card view              |  |
+|  +--------------------------+---------------------------+  |
+|                             | js/state.js, js/actions.js   |
+|                             v                              |
+|  +------------------------------------------------------+  |
+|  |  js/model/*     notes, settings, themes, PIN         |  |
+|  |  js/markdown/*  Markdown <-> editor HTML             |  |
+|  +--------------------------+---------------------------+  |
+|                             | reads / writes via           |
+|                             v                              |
+|  +------------------------------------------------------+  |
+|  |  js/storage/*   File System Access API               |  |
+|  |                 IndexedDB handle (auto-reconnect)    |  |
+|  +--------------------------+---------------------------+  |
+|                             |                              |
 |         YOUR DATA:  <id>.md - .notd.json - .trash          |
 |                     (in a folder you choose)               |
 +------------------------------------------------------------+
 ```
 
+Each layer only imports from the layers below it: storage knows nothing about notes, and the model and Markdown modules never import UI code.
+
 ### Components
 
-- `index.html`: the welcome screen and app shell (sidebar + editor panel + settings)
-- `js/app.js`: the main application logic, including sidebar, editor, search, tags, autosave, trash, gallery
-- `js/storage.js`: the **storage layer**: File System Access API wrapper with IndexedDB handle persistence for auto-reconnect
-- `js/notes.js`: the **note model**: frontmatter parse/serialize, snippet generation, date formatting
-- `js/markdown.js`: dependency-free **Markdown to HTML renderer** for preview mode
-- `js/wysiwyg.js`: **Markdown serialization** from the contenteditable DOM back to plain text
-- `js/config.js`: per-vault settings (`.notd.json`), theme/font management, PIN hashing via Web Crypto
-- `js/gallery.js`: force-directed **gallery view** with floating cards, tag constellations, and secret note stack
-- `server.js`: **local preview only** (minimal static file server on port 8420)
+- `index.html`: the welcome screen and app shell (sidebar, gallery, editor panel, settings and trash panels)
+- `js/app.js`: the **composition root**: opens and switches folders, wires the modules together, global keyboard and lifecycle events
+- `js/state.js`: the shared application state and the "notes changed" notification
+- `js/actions.js`: small actions shared by several views (save settings, pin a note, reload notes)
+- `js/storage/`: the **storage layer**
+  - `folder-storage.js`: File System Access API wrapper with a serialized write queue
+  - `directory-handle-store.js`: IndexedDB persistence of the chosen folder, for auto-reconnect
+- `js/model/`: the **data model**
+  - `note.js`: note file format (frontmatter parse/serialize), titles, snippets, dates, sort orders
+  - `note-repository.js`: loading, saving, trashing and restoring note files
+  - `settings.js`: per-folder settings (`.notd.json`)
+  - `appearance.js`: accent themes and font sizes, applied as CSS custom properties
+  - `pin.js`: PIN hashing via Web Crypto
+- `js/markdown/`
+  - `render-markdown.js`: dependency-free **Markdown to HTML renderer** that loads notes into the editor
+  - `serialize-markdown.js`: **editor DOM to Markdown** serialization, the inverse of the renderer
+- `js/editor/`
+  - `rich-text-editor.js`: the contenteditable **WYSIWYG editor**: Markdown shortcuts, checklists, Enter handling, toolbar
+  - `editor-panel.js`: the editor panel: open/close notes, title, tags, pin, secret, trash, autosave
+- `js/gallery/`
+  - `gallery-layout.js`: the pure **force-directed layout** computation (no DOM)
+  - `gallery-view.js`: renders the floating cards, tag lines and secret note stack
+- `js/ui/`: sidebar, settings and trash panels, modal dialogs, PIN dialogs, info dialogs, toasts and DOM helpers
+- `server.js`: **local preview only** (minimal static file server on `127.0.0.1:8420`)
 
 **Data storage**: plain Markdown files, one per note (plus `.notd.json` for settings and `.trash/` for deleted notes). Zero SQL, zero cloud.
 
@@ -136,7 +163,7 @@ that standard Markdown supports.
 - **`id`**: timestamp + random suffix, used as the filename (`<id>.md`)
 - **`title`**: displayed in the sidebar, editable in the editor
 - **`tags`**: comma-separated, shown as filter chips
-- **`secret`**: `true` or `false`, hidden from sidebar when `true`
+- **`secret`**: `true` or `false`; when `true`, only the title is shown and opening the note needs the PIN
 - **`pinned`**: `true` or `false`, pinned notes sort to the top
 - **`deletedAt`**: set when soft-deleted; used by the trash system
 
@@ -165,8 +192,8 @@ Your data always lives in **plain Markdown files**. How those files are read and
 ### Folder mode (Chrome, Edge, Arc, Brave)
 
 - Click **Choose a folder to get started** and pick (or create) a data folder. The app remembers it and reconnects automatically on your next visit.
-- The button becomes **Reconnect** once connected. Click it anytime to re-confirm permission.
-- Profiles are listed from that folder; **every save writes directly to the real `.md` file** on disk.
+- If the browser needs to re-confirm permission, the welcome screen shows **Reconnect to last folder**.
+- **Every save writes directly to the real `.md` file** on disk.
 - A `.trash/` subfolder is created inside your data folder for soft-deleted notes.
 - Settings are stored as `.notd.json` in the same folder.
 - **Your files are just files**: copy them, back them up, open them in another device, anything.
@@ -208,6 +235,8 @@ node server.js
 
 Then open `http://localhost:8420` in a Chromium-based browser.
 
+The server only answers on `127.0.0.1` by default. Set `HOST` or `PORT` to change that, for example `PORT=9000 node server.js`.
+
 ### Usage
 
 1. Click **Choose a folder to get started** and pick (or create) a folder on your computer.
@@ -222,7 +251,7 @@ Your browser will remember the folder (via IndexedDB) across reloads. If it asks
 
 | Layer         | Technology                                                      |
 | ------------- | --------------------------------------------------------------- |
-| Hosting       | Local preview (`server.js`, port 8420)                          |
+| Hosting       | Local preview (`server.js`, `127.0.0.1:8420`)                   |
 | Frontend      | HTML5 - CSS3 - Vanilla JavaScript (ES modules)                  |
 | Storage       | File System Access API + IndexedDB (handle persistence)         |
 | Data format   | Plain Markdown files with YAML-like frontmatter                 |
@@ -238,17 +267,41 @@ Your browser will remember the folder (via IndexedDB) across reloads. If it asks
 
 ```
 Notd/
-  index.html              # welcome screen + app shell
-  css/style.css           # dark theme, layout, 34 accent variants
+  index.html                      # welcome screen + app shell
+  version.txt                     # release notes shown in the Versions dialog
+  css/style.css                   # dark theme and layout (accent colors come from js/model/appearance.js)
   js/
-    app.js                # UI wiring: sidebar, editor, search, tags, autosave, trash, gallery
-    config.js             # per-vault settings (.notd.json), themes, font sizes, PIN hashing
-    gallery.js            # force-directed gallery view with floating cards and tag constellations
-    markdown.js           # dependency-free Markdown -> HTML renderer
-    notes.js              # note model: frontmatter parse/serialize, snippet generation
-    storage.js            # File System Access wrapper + IndexedDB handle persistence
-    wysiwyg.js            # contenteditable DOM -> Markdown serialization
-  server.js               # minimal static file server (local preview only)
+    app.js                        # composition root: folder lifecycle, module wiring, global events
+    state.js                      # shared application state + "notes changed" notification
+    actions.js                    # actions shared by several views
+    storage/
+      folder-storage.js           # File System Access wrapper with a serialized write queue
+      directory-handle-store.js   # IndexedDB persistence of the chosen folder
+    model/
+      note.js                     # note file format, titles, snippets, dates, sort orders
+      note-repository.js          # load, save, trash, restore and delete note files
+      settings.js                 # per-folder settings (.notd.json)
+      appearance.js               # accent themes and font sizes
+      pin.js                      # salted SHA-256 PIN hashing
+    markdown/
+      render-markdown.js          # Markdown -> HTML
+      serialize-markdown.js       # editor DOM -> Markdown
+    editor/
+      rich-text-editor.js         # contenteditable WYSIWYG editor
+      editor-panel.js             # editor panel, autosave, tags, pin, secret, trash
+    gallery/
+      gallery-layout.js           # force-directed layout (pure computation)
+      gallery-view.js             # floating cards, tag lines, secret stack
+    ui/
+      sidebar.js                  # note list, search, tag filter, sort menu
+      settings-panel.js           # theme, font size, PIN management
+      trash-panel.js              # trash list, restore, delete forever, empty trash
+      modals.js                   # modal stack and confirm dialogs
+      pin-dialogs.js              # PIN entry and PIN setup dialogs
+      info-dialogs.js             # How It Works and Versions dialogs
+      side-panel.js               # shared slide-in panel behavior
+      toast.js, icons.js, dom.js  # small UI helpers
+  server.js                       # minimal static file server (local preview only)
 ```
 
 ---
